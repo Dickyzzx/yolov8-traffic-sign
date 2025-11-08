@@ -1,0 +1,65 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb
+
+# 模型权重文件（太大，不上传）
+*.pt
+*.pth
+*.weights
+*.onnx
+
+# 数据集（太大，不上传）
+lisa_yolo/
+lisa_yolo_redistributed/
+data_depth_annotated/
+data_depth_annotated.zip
+DDAD/
+
+# 训练结果（太大，不上传）
+runs/
+wandb/
+
+*.md
+*.txt
+
+# 临时文件
+*.log
+*.cache
+
+# 环境
+yolo_env/
+.env
+.venv
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# 其他大文件
+miniconda.exe
+*.exe
+*.zip
+
+# YOLO-CCA参考代码（太大）
+YOLO-CCA/
+
+# 其他临时文件
+*.log.txt
+
