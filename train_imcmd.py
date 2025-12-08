@@ -5,10 +5,10 @@ from ultralytics.nn import modules
 import ultralytics.nn.tasks as tasks
 import imcmd_modules
 
-for name in ['C2f_CA', 'AMFF', 'Detect_IMCMD', 'CoordinateAttention', 'SKAttention']:
+for name in ['C2f_CA', 'AMFF', 'AGRFM', 'Detect_IMCMD', 'CoordinateAttention', 'SKAttention']:
     setattr(modules, name, getattr(imcmd_modules, name))
     setattr(tasks, name, getattr(imcmd_modules, name))
-print("✓ IMCMD模块已注册\n")
+print("✓ IMCMD模块已注册（含AGRFM）\n")
 
 from ultralytics import YOLO
 from imcmd_model import create_imcmd_model
@@ -18,6 +18,7 @@ import argparse
 
 def train_imcmd(
     model_type='small',
+    variant='imcmd',  # 'imcmd' 或 'imcmd_ts'
     data_yaml='lisa_yolo_redistributed/data.yaml',
     epochs=50,
     batch=16,
@@ -25,14 +26,33 @@ def train_imcmd(
     name=None,
     resume=False,
 ):
-    """训练IMCMD YOLOv8，支持断点续训"""
+    """
+    训练IMCMD或IMCMD-TS YOLOv8，支持断点续训
     
-    yaml_file = f'yolov8s_imcmd_{model_type}.yaml'
+    Args:
+        model_type: 'small' 或 'large'
+        variant: 'imcmd' (纯IMCMD+AMFF) 或 'imcmd_ts' (IMCMD+YOLO-TS AGRFM)
+        data_yaml: 数据集配置文件
+        epochs: 训练轮数
+        batch: batch size
+        device: GPU设备
+        name: 实验名称
+        resume: 是否从checkpoint恢复
+    """
+    # 根据variant选择YAML文件
+    if variant == 'imcmd_ts':
+        yaml_file = f'yolov8s_imcmd_ts_{model_type}.yaml'
+        variant_name = 'IMCMD-TS'
+    else:
+        yaml_file = f'yolov8s_imcmd_{model_type}.yaml'
+        variant_name = 'IMCMD'
+    
     if name is None:
-        name = f'imcmd_{model_type}_{epochs}epochs'
+        name = f'{variant}_{model_type}_{epochs}epochs'
     
     print("=" * 70)
-    print(f"IMCMD YOLOv8 训练 - {model_type.upper()}版本")
+    print(f"{variant_name} YOLOv8 训练 - {model_type.upper()}版本")
+    print(f"YAML配置: {yaml_file}")
     print("=" * 70)
     
     # 检查是否有checkpoint可以恢复
@@ -159,8 +179,11 @@ def train_imcmd(
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='IMCMD YOLOv8训练')
-    parser.add_argument('--model', type=str, default='small', choices=['small', 'large'])
+    parser = argparse.ArgumentParser(description='IMCMD / IMCMD-TS YOLOv8训练')
+    parser.add_argument('--model', type=str, default='small', choices=['small', 'large'],
+                        help='模型大小: small或large')
+    parser.add_argument('--variant', type=str, default='imcmd', choices=['imcmd', 'imcmd_ts'],
+                        help='模型变体: imcmd(纯IMCMD+AMFF) 或 imcmd_ts(IMCMD+YOLO-TS AGRFM)')
     parser.add_argument('--data', type=str, default='lisa_yolo_redistributed/data.yaml')
     parser.add_argument('--epochs', type=int, default=50)
     parser.add_argument('--batch', type=int, default=16)
@@ -172,6 +195,7 @@ if __name__ == '__main__':
     
     train_imcmd(
         model_type=args.model,
+        variant=args.variant,
         data_yaml=args.data,
         epochs=args.epochs,
         batch=args.batch,

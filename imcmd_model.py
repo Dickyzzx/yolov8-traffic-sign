@@ -127,6 +127,14 @@ class IMCMD_DetectionModel(BaseDetectionModel):
                     c2 = make_divisible(min(c2, max_channels) * width, 8)
                 # 将经过scaling的c2传给AMFF
                 args = [c2]  # AMFF只需要输出通道数
+            elif m is imcmd_modules.AGRFM:
+                # AGRFM: 输入通道从上一层推断，输出通道应用width scaling
+                c1 = ch[f] if isinstance(f, int) else ch[f[0]]
+                c2 = args[0]  # 输出通道数 (c_out)
+                if c2 != nc:
+                    c2 = make_divisible(min(c2, max_channels) * width, 8)
+                # AGRFM需要 (c_in, c_out) 两个参数
+                args = [c1, c2]
             elif m in {Detect, Segment, Pose, OBB, imcmd_modules.Detect_IMCMD}:
                 args.append([ch[x] for x in f])
             elif m is nn.BatchNorm2d:
@@ -180,7 +188,7 @@ def create_imcmd_model(yaml_path, verbose=True):
     import ultralytics.nn.tasks as tasks
     
     # 注册模块
-    for name in ['C2f_CA', 'AMFF', 'Detect_IMCMD', 'CoordinateAttention', 'SKAttention']:
+    for name in ['C2f_CA', 'AMFF', 'AGRFM', 'Detect_IMCMD', 'CoordinateAttention', 'SKAttention']:
         setattr(modules, name, getattr(imcmd_modules, name))
         setattr(tasks, name, getattr(imcmd_modules, name))
     

@@ -1,13 +1,17 @@
 # Ultralytics YOLO 🚀, AGPL-3.0 license
-# IMCMD_YOLOv8_small - 完整论文实现
+# =====================================================================
+# IMCMD_YOLOv8_small - 纯IMCMD论文实现
+# =====================================================================
 # 基于论文: "Improved YOLOv8 algorithms for small object detection in aerial imagery" (Fei Feng et al., 2024)
 #
-# 完整改进：
+# 完整IMCMD改进：
 #   1. 移除P5层
 #   2. C2f_CA模块（Coordinate Attention）
 #   3. AMFF模块（Adaptive Multiscale Feature Fusion）
 #   4. P2(160x160) + P3(80x80) 双检测头
-#   5. P2和P3统一为64通道（轻量化）
+#   5. DynamicHeadBlock (集成在Detect_IMCMD中)
+#
+# 注意: 如需YOLO-TS风格的HR-MSD+AGRFM，请使用 yolov8s_imcmd_ts_small.yaml
 
 # Parameters
 nc: 10
@@ -22,12 +26,12 @@ backbone:
   # [from, repeats, module, args]
   - [-1, 1, Conv, [64, 3, 2]]       # 0-P1/2 (320x320)
   - [-1, 1, Conv, [128, 3, 2]]      # 1-P2/4 (160x160)
-  - [-1, 3, C2f_CA, [128, True]]    # 2
+  - [-1, 3, C2f_CA, [128, True]]    # 2 - P2_backbone
   - [-1, 1, Conv, [256, 3, 2]]      # 3-P3/8 (80x80)
-  - [-1, 6, C2f_CA, [256, True]]    # 4
+  - [-1, 6, C2f_CA, [256, True]]    # 4 - P3_backbone
   - [-1, 1, Conv, [512, 3, 2]]      # 5-P4/16 (40x40)
-  - [-1, 6, C2f_CA, [512, True]]    # 6
-  - [-1, 1, SPPF, [512, 5]]         # 7
+  - [-1, 6, C2f_CA, [512, True]]    # 6 - P4_backbone
+  - [-1, 1, SPPF, [512, 5]]         # 7 - SPPF
 
 # ================================
 # Head: FPN + AMFF + P2/P3检测
@@ -69,4 +73,4 @@ head:
   - [-1, 3, C2f_CA, [64]]                       # 25: P3检测特征 (80x80)
   
   # === Detect ===
-  - [[22, 25], 1, Detect_IMCMD, [nc]]           # 26: Detect_IMCMD(P2@160, P3@80) - 使用Dynamic Head
+  - [[22, 25], 1, Detect_IMCMD, [nc]]           # 26: Detect_IMCMD(P2@160, P3@80)
